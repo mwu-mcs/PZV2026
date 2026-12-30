@@ -43,9 +43,9 @@ impl DashboardApp {
 }
 
 impl eframe::App for DashboardApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         // Drive "Xs ago" counter without waiting for new MQTT messages.
-        ctx.request_repaint_after(Duration::from_millis(500));
+        ui.ctx().request_repaint_after(Duration::from_millis(500));
 
         // Snapshot shared state – hold the lock for as short a time as possible.
         let (status, temperature_c, humidity_pct, last_update) = {
@@ -58,7 +58,7 @@ impl eframe::App for DashboardApp {
             )
         };
 
-        egui::CentralPanel::default().show(ctx, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             // ── Status bar ──────────────────────────────────────────────────
             ui.horizontal(|ui| {
                 let dot_color = if status == "Connected" {

@@ -54,11 +54,11 @@ impl DashboardApp {
         cc.egui_ctx.set_visuals(visuals);
 
         // Slightly larger default font sizes
-        let mut style = (*cc.egui_ctx.style()).clone();
-        if let Some(s) = style.text_styles.get_mut(&egui::TextStyle::Body) {
-            s.size = 13.5;
-        };
-        cc.egui_ctx.set_style(style);
+        cc.egui_ctx.global_style_mut(|style| {
+            if let Some(s) = style.text_styles.get_mut(&egui::TextStyle::Body) {
+                s.size = 13.5;
+            }
+        });
 
         Self { state }
     }
@@ -157,21 +157,21 @@ fn info_card(ui: &mut egui::Ui, icon: &str, label: &str, value: &str, value_colo
 // ── eframe App ────────────────────────────────────────────────────────────────
 
 impl eframe::App for DashboardApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         // Refresh every 500 ms so the "last update" timer stays accurate.
-        ctx.request_repaint_after(Duration::from_millis(500));
+        ui.ctx().request_repaint_after(Duration::from_millis(500));
 
         let state = self.state.lock().unwrap();
 
         // ── Top panel ─────────────────────────────────────────────────────────
-        egui::TopBottomPanel::top("header")
+        egui::Panel::top("header")
             .frame(
                 egui::Frame::default()
                     .fill(COL_CARD)
                     .inner_margin(egui::Margin::symmetric(16, 10))
                     .stroke(Stroke::new(1.0_f32, COL_CARD_BORDER)),
             )
-            .show(ctx, |ui| {
+            .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(
                         RichText::new("⚡  BE-Strom Dashboard")
@@ -224,7 +224,7 @@ impl eframe::App for DashboardApp {
                     .fill(COL_BG)
                     .inner_margin(egui::Margin::same(16)),
             )
-            .show(ctx, |ui| {
+            .show(ui, |ui| {
                 if let Some(data) = &state.data {
                     // ── Voltage ───────────────────────────────────────────────
                     let v_text = format!("{:.1} {}", data.voltage.value, data.voltage.unit);
