@@ -1,0 +1,67 @@
+/* mcs look: Barlow, petrol/teal palette (from mcs.ch) */
+@import url("https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700&display=swap");
+
+:root {
+  --mcs-teal: #00978f;
+  --mcs-teal-dark: #006e68;
+  --mcs-teal-deep: #0c5e56;
+  --mcs-blue: #007497;
+  --mcs-sky: #5db4dd;
+  --mcs-sage: #8abeb2;
+  --mcs-text: #4a4a4a;
+  --mcs-light: #f2f2f2;
+
+  --r-background-color: #fff;
+  --r-main-font: "Barlow", "Segoe UI", sans-serif;
+  --r-main-color: var(--mcs-text);
+  --r-heading-font: "Barlow", "Segoe UI", sans-serif;
+  --r-heading-color: var(--mcs-teal-dark);
+  --r-heading-font-weight: 600;
+  --r-heading-text-transform: none;
+  --r-link-color: var(--mcs-teal);
+  --r-link-color-hover: var(--mcs-teal-dark);
+  --r-selection-background-color: var(--mcs-sage);
+}
+
+.reveal { font-weight: 400; }
+.reveal h1, .reveal h2 { letter-spacing: 0; }
+.reveal h2 { font-size: 1.5em; padding-bottom: 0.2em; border-bottom: 3px solid var(--mcs-teal); display: inline-block; }
+.reveal strong { color: var(--mcs-teal-dark); font-weight: 600; }
+.reveal ul, .reveal ol { font-size: 0.8em; }
+.reveal li::marker { color: var(--mcs-teal); }
+
+/* code */
+.reveal pre { width: 100%; font-size: 0.45em; box-shadow: none; }
+.reveal pre code { max-height: none; line-height: 1.25; background: var(--mcs-light);
+  color: #222; border-left: 4px solid var(--mcs-teal); border-radius: 2px; padding: 0.6em 0.8em; }
+.reveal :not(pre) > code { color: var(--mcs-teal-deep); background: var(--mcs-light); padding: 0 0.15em; border-radius: 2px; }
+
+/* tables */
+.reveal table { font-size: 0.6em; border-collapse: collapse; }
+.reveal table th { background: var(--mcs-teal); color: #fff; font-weight: 600; border: none; }
+.reveal table td { border-bottom: 1px solid #d1d1d1; }
+.reveal table tr:nth-child(even) td { background: #f8f8f8; }
+
+/* teal title / section slides */
+.reveal .has-dark-background, .reveal .has-dark-background h1, .reveal .has-dark-background h2,
+.reveal .has-dark-background strong, .reveal .has-dark-background p { color: #fff; }
+.reveal .has-dark-background h2 { border-bottom-color: #fff; }
+.reveal .has-dark-background h1 { font-size: 2.6em; font-weight: 600; }
+#title-slide::before { content: ""; display: block; height: 3.2em; margin-bottom: 1em;
+  background: url("img/mcs-logo-white.svg") center / contain no-repeat; }
+#title-slide .title { font-size: 2.8em; }
+#title-slide .subtitle { font-weight: 300; color: #fff; }
+#title-slide .date { color: var(--mcs-sage); }
+
+/* reveal controls */
+.reveal .progress { color: var(--mcs-teal); }
+.reveal .controls { color: var(--mcs-teal); }
+.reveal .slide-number { background: var(--mcs-teal-dark); color: #fff; font-family: var(--r-main-font); }
+
+/* footer bar with logo on content slides */
+.mcs-bar { position: fixed; left: 0; right: 0; bottom: 0; height: 34px; background: var(--mcs-teal-dark);
+  z-index: 20; pointer-events: none; }
+.mcs-bar img { height: 24px; margin: 5px 0 0 16px; }
+.reveal .controls { bottom: 46px; z-index: 30; }
+.reveal .slide-number { bottom: 42px; z-index: 30; }
+.reveal .progress { bottom: 34px; z-index: 30; }

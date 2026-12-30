@@ -36,3 +36,7 @@ build-qt:
 # Build and run the Qt dashboard (be-strom-dashboard-qt)
 dashboard-qt: build-qt
     & "{{ qt_dir }}/build/{{ qt_preset }}/be-strom-dashboard-qt.exe"
+
+# Build the reveal.js presentation (presentation/slides.html)
+slides:
+    cd presentation && pandoc slides.md -t revealjs -s --slide-level=2 -c style.css -B footer.html -V theme=white -V slideNumber="'c/t'" -V transition=slide -o slides.html
