@@ -1,0 +1,16 @@
+[package]
+name = "be-strom-mqtt-sub"
+version = "0.1.0"
+edition = "2024"
+description = "MQTT subscriber for BE-Strom device data, usable from Rust and C/C++"
+
+[lib]
+name = "be_strom_mqtt_sub"
+# rlib: Rust users; staticlib/cdylib: C/C++ users (see include/be_strom_mqtt_sub.h)
+crate-type = ["rlib", "staticlib", "cdylib"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rumqttc = "0.25"
+tokio = { version = "1", features = ["rt", "time", "sync", "macros"] }

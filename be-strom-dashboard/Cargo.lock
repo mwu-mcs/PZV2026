@@ -440,10 +440,18 @@ dependencies = [
 name = "be-strom-dashboard"
 version = "0.1.0"
 dependencies = [
+ "be-strom-mqtt-sub",
  "eframe",
+]
+
+[[package]]
+name = "be-strom-mqtt-sub"
+version = "0.1.0"
+dependencies = [
  "rumqttc",
  "serde",
  "serde_json",
+ "tokio",
 ]
 
 [[package]]

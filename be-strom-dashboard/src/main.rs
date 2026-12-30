@@ -1,15 +1,8 @@
-mod types;
-
 use std::sync::{Arc, Mutex};
-use std::thread;
 use std::time::{Duration, Instant};
 
 use eframe::egui::{self, Color32, RichText, Stroke};
-use rumqttc::{Client, Event, MqttOptions, Packet, QoS};
-use types::{DeviceData, Qty};
-
-// ── MQTT settings ────────────────────────────────────────────────────────────
-const RECONNECT_DELAY: Duration = Duration::from_secs(5);
+use be_strom_mqtt_sub::{Config, DeviceData, Event, Qty, Subscriber};
 
 // ── Scale maxima for progress bars ───────────────────────────────────────────
 const MAX_CURRENT_A: f64 = 16.0;
@@ -351,80 +344,41 @@ impl eframe::App for DashboardApp {
     }
 }
 
-// ── MQTT background thread ────────────────────────────────────────────────────
+// ── MQTT subscriber ───────────────────────────────────────────────────────────
 
-fn start_mqtt_thread(state: Arc<Mutex<AppState>>) {
-    thread::Builder::new()
-        .name("mqtt".into())
-        .spawn(move || {
-            loop {
-                let s = state.lock().unwrap();
-                let mut opts = MqttOptions::new("be-strom-dashboard", s.host.clone(), s.port);
-                let topic = s.topic.clone();
-                drop(s);
+fn start_mqtt(state: Arc<Mutex<AppState>>) -> std::io::Result<Subscriber> {
+    let config = {
+        let s = state.lock().unwrap();
+        Config {
+            host: s.host.clone(),
+            port: s.port,
+            topic: s.topic.clone(),
+            client_id: "be-strom-dashboard".into(),
+            ..Default::default()
+        }
+    };
+    let (host, port) = (config.host.clone(), config.port);
 
-                opts.set_keep_alive(Duration::from_secs(10));
-                opts.set_clean_session(true);
-
-                let (client, mut connection) = Client::new(opts, 128);
-
-                // Queue the subscription before driving the event loop.
-                if let Err(e) = client.subscribe(topic, QoS::AtMostOnce) {
-                    let mut s = state.lock().unwrap();
-                    s.last_error = Some(format!("subscribe: {e}"));
-                    drop(s);
-                    thread::sleep(RECONNECT_DELAY);
-                    continue;
-                }
-
-                for notification in connection.iter() {
-                    match notification {
-                        Ok(Event::Incoming(Packet::ConnAck(_))) => {
-                            let mut s = state.lock().unwrap();
-                            println!("[mqtt] connected to {}:{}", s.host, s.port);
-                            s.connected = true;
-                            s.last_error = None;
-                        }
-
-                        Ok(Event::Incoming(Packet::Publish(msg))) => {
-                            match std::str::from_utf8(&msg.payload) {
-                                Ok(text) => match serde_json::from_str::<DeviceData>(text) {
-                                    Ok(data) => {
-                                        let mut s = state.lock().unwrap();
-                                        s.data = Some(data);
-                                        s.last_update = Some(Instant::now());
-                                    }
-                                    Err(e) => {
-                                        eprintln!("[mqtt] JSON parse error: {e}");
-                                    }
-                                },
-                                Err(e) => {
-                                    eprintln!("[mqtt] UTF-8 error: {e}");
-                                }
-                            }
-                        }
-
-                        Err(e) => {
-                            eprintln!("[mqtt] connection error: {e:?}");
-                            let mut s = state.lock().unwrap();
-                            s.connected = false;
-                            s.last_error = Some(format!("{e}"));
-                            break;
-                        }
-
-                        _ => {} // ping/ack/outgoing — ignore
-                    }
-                }
-
-                state.lock().unwrap().connected = false;
-                eprintln!(
-                    "[mqtt] disconnected — retrying in {}s…",
-                    RECONNECT_DELAY.as_secs()
-                );
-                thread::sleep(RECONNECT_DELAY);
+    Subscriber::start(config, move |event| {
+        let mut s = state.lock().unwrap();
+        match event {
+            Event::Connected => {
+                println!("[mqtt] connected to {host}:{port}");
+                s.connected = true;
+                s.last_error = None;
             }
-        })
-        .expect("failed to spawn mqtt thread");
+            Event::Data(data) => {
+                s.data = Some(data);
+                s.last_update = Some(Instant::now());
+            }
+            Event::Disconnected { error } => {
+                eprintln!("[mqtt] disconnected ({error}) — retrying…");
+                s.connected = false;
+                s.last_error = Some(error);
+            }
+            Event::Error(error) => eprintln!("[mqtt] {error}"),
+        }
+    })
 }
 
 // ── Entry point ───────────────────────────────────────────────────────────────
@@ -445,7 +399,7 @@ fn main() -> eframe::Result<()> {
     };
     let state: Arc<Mutex<AppState>> = Arc::new(Mutex::new(app_state));
 
-    start_mqtt_thread(Arc::clone(&state));
+    let _mqtt = start_mqtt(Arc::clone(&state)).expect("failed to start mqtt subscriber");
 
     let native_options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
