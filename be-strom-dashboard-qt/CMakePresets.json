@@ -1,0 +1,23 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "qt-llvm-mingw",
+      "displayName": "Qt 6.11.2 llvm-mingw (Ninja)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_PREFIX_PATH": "C:/Qt6/6.11.2/llvm-mingw_64",
+        "CMAKE_CXX_COMPILER": "C:/Qt6/Tools/llvm-mingw1706_64/bin/clang++.exe",
+        "CMAKE_MAKE_PROGRAM": "C:/Qt6/Tools/Ninja/ninja.exe"
+      },
+      "environment": {
+        "PATH": "C:/Qt6/Tools/llvm-mingw1706_64/bin;C:/Qt6/6.11.2/llvm-mingw_64/bin;$penv{PATH}"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "qt-llvm-mingw", "configurePreset": "qt-llvm-mingw" }
+  ]
+}
