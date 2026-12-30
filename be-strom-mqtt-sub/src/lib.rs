@@ -4,9 +4,8 @@
 //! [`DeviceData`] and reports [`Event`]s to a callback running on a
 //! background thread. Reconnects automatically until stopped.
 //!
-//! A C ABI is provided in [`ffi`] (header: `include/be_strom_mqtt_sub.h`).
+//! C++ bindings live in the separate `be-strom-mqtt-sub-cpp` crate.
 
-pub mod ffi;
 pub mod types;
 
 use std::sync::Arc;
@@ -87,14 +86,10 @@ impl Subscriber {
         })
     }
 
-    /// Stop the subscriber and wait for its thread to finish.
+    /// Stop the subscriber and wait for its thread to finish (idempotent).
     ///
     /// Must not be called from inside the event callback.
-    pub fn stop(mut self) {
-        self.shutdown();
-    }
-
-    fn shutdown(&mut self) {
+    pub fn stop(&mut self) {
         if let Some(t) = self.thread.take() {
             self.stop.notify_one();
             let _ = t.join();
@@ -104,7 +99,7 @@ impl Subscriber {
 
 impl Drop for Subscriber {
     fn drop(&mut self) {
-        self.shutdown();
+        self.stop();
     }
 }
 

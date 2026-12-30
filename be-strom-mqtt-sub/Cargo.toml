@@ -2,12 +2,7 @@
 name = "be-strom-mqtt-sub"
 version = "0.1.0"
 edition = "2024"
-description = "MQTT subscriber for BE-Strom device data, usable from Rust and C/C++"
-
-[lib]
-name = "be_strom_mqtt_sub"
-# rlib: Rust users; staticlib/cdylib: C/C++ users (see include/be_strom_mqtt_sub.h)
-crate-type = ["rlib", "staticlib", "cdylib"]
+description = "MQTT subscriber for BE-Strom device data (C++ bindings: be-strom-mqtt-sub-cpp)"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

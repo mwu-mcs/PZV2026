@@ -1,0 +1,17 @@
+[package]
+name = "be-strom-mqtt-sub-cpp"
+version = "0.1.0"
+edition = "2024"
+description = "C++ bindings (cxx) for be-strom-mqtt-sub"
+
+[lib]
+name = "be_strom_mqtt_sub_cpp"
+# staticlib: linked into the C++ app; rlib: lets cargo test/clippy work.
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+be-strom-mqtt-sub = { path = "../be-strom-mqtt-sub" }
+cxx = "1.0.206"
+
+[build-dependencies]
+cxx-build = "1.0.206"
