@@ -6,68 +6,38 @@ use crate::types::{DeviceData, Qty};
 const DIVISOR_V_P: f64 = 92.16;
 // Approximate divisor for Current (range 1.0 A)
 const DIVISOR_I: f64 = 27648.0;
+// Scales current and power to the installed current transformer
+const CURRENT_FACTOR: f64 = 100.0;
 
 /// Reads the current values from the device at the given address.
-///
 pub async fn read_current(address: &str) -> anyhow::Result<DeviceData> {
-    let socket_addr = address.parse().unwrap();
-    let mut ctx = tcp::connect(socket_addr).await?;
+    let mut ctx = tcp::connect(address.parse()?).await?;
 
     println!("Fetching the device ID ...");
-    let data = ctx.read_input_registers(0x1000, 7).await??;
-    let bytes: Vec<u8> = data.iter().fold(vec![], |mut x, elem| {
-        x.push((elem & 0xff) as u8);
-        x.push((elem >> 8) as u8);
-        x
-    });
-    let device = String::from_utf8(bytes).unwrap();
-    let current_factor = 100.0;
+    let id_regs = ctx.read_input_registers(0x1000, 7).await??;
+    // Two ASCII characters per register, low byte first
+    let bytes: Vec<u8> = id_regs.iter().flat_map(|r| r.to_le_bytes()).collect();
+    let device = String::from_utf8(bytes)?;
 
     println!("Fetching the current values ...");
-    let raw_data = ctx.read_input_registers(0x0000, 7).await??;
+    let raw = ctx.read_input_registers(0x0000, 7).await??;
+    let v = |i: usize| f64::from(raw[i]);
+    let current = |i| Qty::new(v(i) / DIVISOR_I * CURRENT_FACTOR, "A");
+    let power = |i| Qty::new(v(i) / DIVISOR_V_P * CURRENT_FACTOR, "W");
 
-    let voltage = f64::from(raw_data[0]) / DIVISOR_V_P;
-    let current_1 = f64::from(raw_data[1]) / DIVISOR_I * current_factor;
-    let current_2 = f64::from(raw_data[2]) / DIVISOR_I * current_factor;
-    let current_3 = f64::from(raw_data[3]) / DIVISOR_I * current_factor;
-    let power_1 = f64::from(raw_data[4]) / DIVISOR_V_P * current_factor;
-    let power_2 = f64::from(raw_data[5]) / DIVISOR_V_P * current_factor;
-    let power_3 = f64::from(raw_data[6]) / DIVISOR_V_P * current_factor;
-
-    let be_strom = DeviceData {
+    let data = DeviceData {
         device,
-        voltage: Qty {
-            value: voltage,
-            unit: "V".to_string(),
-        },
-        current_1: Qty {
-            value: current_1,
-            unit: "A".to_string(),
-        },
-        current_2: Qty {
-            value: current_2,
-            unit: "A".to_string(),
-        },
-        current_3: Qty {
-            value: current_3,
-            unit: "A".to_string(),
-        },
-        power_1: Qty {
-            value: power_1,
-            unit: "W".to_string(),
-        },
-        power_2: Qty {
-            value: power_2,
-            unit: "W".to_string(),
-        },
-        power_3: Qty {
-            value: power_3,
-            unit: "W".to_string(),
-        },
+        voltage: Qty::new(v(0) / DIVISOR_V_P, "V"),
+        current_1: current(1),
+        current_2: current(2),
+        current_3: current(3),
+        power_1: power(4),
+        power_2: power(5),
+        power_3: power(6),
     };
 
     println!("Disconnecting");
     ctx.disconnect().await?;
 
-    Ok(be_strom)
+    Ok(data)
 }

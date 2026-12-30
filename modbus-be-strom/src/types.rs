@@ -1,15 +1,14 @@
 use serde::Serialize;
-use std::fmt::Display;
 
 #[derive(Debug, Serialize)]
 pub struct Qty {
     pub value: f64,
-    pub unit: String,
+    pub unit: &'static str,
 }
 
-impl Display for Qty {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{:.3} {}", self.value, self.unit)
+impl Qty {
+    pub fn new(value: f64, unit: &'static str) -> Self {
+        Self { value, unit }
     }
 }
 

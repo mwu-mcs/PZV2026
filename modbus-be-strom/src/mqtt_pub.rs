@@ -1,3 +1,4 @@
+use anyhow::Context;
 use rumqttc::{AsyncClient, MqttOptions, QoS};
 use std::time::Duration;
 use tokio::time;
@@ -49,13 +50,10 @@ pub async fn run() -> anyhow::Result<()> {
     // Drive the event loop on a separate task so that `publish` calls never block.
     tokio::spawn(async move {
         loop {
-            match event_loop.poll().await {
-                Ok(_) => {}
-                Err(e) => {
-                    eprintln!("MQTT event loop error: {e}");
-                    // Brief pause to avoid a tight error loop before reconnect.
-                    time::sleep(Duration::from_secs(2)).await;
-                }
+            if let Err(e) = event_loop.poll().await {
+                eprintln!("MQTT event loop error: {e}");
+                // Brief pause to avoid a tight error loop before reconnect.
+                time::sleep(Duration::from_secs(2)).await;
             }
         }
     });
@@ -64,22 +62,20 @@ pub async fn run() -> anyhow::Result<()> {
 
     loop {
         interval.tick().await;
-
-        match read_current(MODBUS_ADDR).await {
-            Ok(data) => match serde_json::to_string(&data) {
-                Ok(payload) => {
-                    if let Err(e) = client
-                        .publish(MQTT_TOPIC, QoS::AtLeastOnce, false, payload.as_bytes())
-                        .await
-                    {
-                        eprintln!("MQTT publish error: {e}");
-                    } else {
-                        println!("Published: {payload}");
-                    }
-                }
-                Err(e) => eprintln!("JSON serialisation error: {e}"),
-            },
-            Err(e) => eprintln!("Modbus read error: {e}"),
+        if let Err(e) = poll_and_publish(&client).await {
+            eprintln!("Error: {e:#}");
         }
     }
+}
+
+/// Reads one snapshot from the meter and publishes it.
+async fn poll_and_publish(client: &AsyncClient) -> anyhow::Result<()> {
+    let data = read_current(MODBUS_ADDR).await.context("Modbus read")?;
+    let payload = serde_json::to_string(&data)?;
+    client
+        .publish(MQTT_TOPIC, QoS::AtLeastOnce, false, payload.as_bytes())
+        .await
+        .context("MQTT publish")?;
+    println!("Published: {payload}");
+    Ok(())
 }
